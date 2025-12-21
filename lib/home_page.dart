@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter/material.dart';
 
 class MyHomePage extends StatefulWidget {
@@ -28,7 +30,16 @@ class _MyHomePageState extends State<MyHomePage> {
                 child: Text("Task 1"),
               ),
               SizedBox(height: 10),
-              ElevatedButton(onPressed: () {}, child: Text("Task 2")),
+              ElevatedButton(
+                onPressed: () async {
+                  final receivePort = ReceivePort();
+                  await Isolate.spawn(complexTask2, receivePort.sendPort);
+                  receivePort.listen((total) {
+                    debugPrint('Result 2: $total');
+                  });
+                },
+                child: Text("Task 2"),
+              ),
               SizedBox(height: 10),
               ElevatedButton(onPressed: () {}, child: Text("Task 3")),
             ],
@@ -41,8 +52,17 @@ class _MyHomePageState extends State<MyHomePage> {
 
 Future<double> complexTask() async {
   var total = 0.0;
-  for (int i = 0; i < 1000000; i++) {
+  for (int i = 0; i < 1000000000; i++) {
     total += i;
   }
   return total;
+}
+
+void complexTask2(SendPort sendPort) {
+  var total = 0.0;
+  for (int i = 0; i < 1000000000; i++) {
+    total += i;
+  }
+  sendPort.send(total);
+  // return total;
 }
